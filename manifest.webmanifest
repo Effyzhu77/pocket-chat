@@ -1,0 +1,18 @@
+{
+  "name": "小手机",
+  "short_name": "小手机",
+  "description": "纯本地隐私存储的个人聊天与长期记忆小手机",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ededed",
+  "theme_color": "#ededed",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

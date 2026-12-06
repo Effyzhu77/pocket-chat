@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="小手机" />
+  <meta name="theme-color" content="#ededed" />
+  <title>小手机</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-viewport">
+    <main class="phone-shell" id="phone-shell">
+      <!-- Toast -->
+      <div id="toast" class="toast hidden"></div>
+
+      <!-- Lock Screen Overlay -->
+      <div id="lock-overlay" class="lock-overlay hidden">
+        <div class="lock-card">
+          <h1 class="lock-title">本地隐私锁</h1>
+          <p class="lock-sub">所有聊天记录和记忆只保存在当前设备，输入密码解锁</p>
+          <input id="unlock-input" type="password" class="input" placeholder="输入解锁密码" autocomplete="current-password" />
+          <p id="unlock-error" class="muted hidden" style="color: var(--danger);"></p>
+          <button id="unlock-btn" type="button" class="btn btn-primary btn-full">解锁进入</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: CHAT -->
+      <section id="tab-chat" class="tab-view">
+        <header class="top-header">
+          <div class="header-left">
+            <div id="chat-avatar" class="avatar">他</div>
+            <div class="header-title-wrap">
+              <div class="header-title">
+                <span id="chat-name">他</span>
+                <span class="status-dot"></span>
+              </div>
+              <div id="chat-status" class="header-sub">本地存储 · 随时可聊</div>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button id="btn-proactive" type="button" class="btn btn-xs">让他发一句</button>
+            <button id="btn-quick-lock" type="button" class="btn btn-xs hidden">锁屏</button>
+          </div>
+        </header>
+
+        <div id="chat-scroll" class="scroll-area">
+          <div id="chat-list" class="chat-list"></div>
+        </div>
+
+        <form id="chat-form" class="chat-composer">
+          <textarea id="chat-input" class="chat-textarea" rows="1" placeholder="发条消息…"></textarea>
+          <button id="chat-send-btn" type="submit" class="btn btn-primary">发送</button>
+        </form>
+      </section>
+
+      <!-- TAB 2: MOMENTS -->
+      <section id="tab-moments" class="tab-view hidden">
+        <header class="top-header">
+          <div class="header-title-wrap">
+            <div class="header-title">朋友圈</div>
+            <div class="header-sub">按他的语感和时间生成动态</div>
+          </div>
+          <button id="btn-new-moment" type="button" class="btn btn-primary btn-xs">刷一条新动态</button>
+        </header>
+        <div class="scroll-area">
+          <div id="moments-list" class="stack"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: MEMORY + IMPORT + ANONYMIZER -->
+      <section id="tab-memory" class="tab-view hidden">
+        <header class="top-header">
+          <div class="header-title-wrap">
+            <div class="header-title">记忆与语感</div>
+            <div id="memory-summary-sub" class="header-sub">0 条记忆 · 0 段语感样本</div>
+          </div>
+        </header>
+
+        <div class="segmented-bar">
+          <button type="button" class="seg-btn active" data-subtab="notebook">记忆本</button>
+          <button type="button" class="seg-btn" data-subtab="import">微信/抖音导入</button>
+          <button type="button" class="seg-btn" data-subtab="anonymizer">本地脱敏</button>
+        </div>
+
+        <!-- Subtab A: Memory Notebook -->
+        <div id="subtab-notebook" class="scroll-area">
+          <div class="stack">
+            <div class="row">
+              <input id="mem-search" type="search" class="input" placeholder="搜索记忆关键词…" />
+              <button id="btn-toggle-add-mem" type="button" class="btn btn-primary">记一条</button>
+            </div>
+
+            <div id="add-mem-card" class="card hidden">
+              <div class="card-title">新增长期记忆</div>
+              <div class="field">
+                <label>记忆类型</label>
+                <select id="add-mem-type" class="select">
+                  <option value="profile">第一层 · 长期档案（每次聊天都带着）</option>
+                  <option value="event">第二层 · 过往事件（聊到相关话题自动想起）</option>
+                </select>
+              </div>
+              <div class="row">
+                <div class="field" style="flex:1;">
+                  <label>标签</label>
+                  <input id="add-mem-tag" type="text" class="input" placeholder="如：习惯 / 共同经历" />
+                </div>
+                <div class="field" style="flex:1;">
+                  <label>时间（选填）</label>
+                  <input id="add-mem-date" type="text" class="input" placeholder="如：去年冬天" />
+                </div>
+              </div>
+              <div class="field">
+                <label>内容</label>
+                <textarea id="add-mem-text" class="textarea" placeholder="写一句你希望他一直记住的事…"></textarea>
+              </div>
+              <div class="row-between">
+                <button id="btn-cancel-add-mem" type="button" class="btn">取消</button>
+                <button id="btn-save-add-mem" type="button" class="btn btn-primary">保存到本地</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">
+                <span>第一层 · 长期档案</span>
+                <span class="muted">每次聊天自动带着</span>
+              </div>
+              <div id="profile-mem-list" class="stack"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">
+                <span>第二层 · 过往事件库</span>
+                <span class="muted">聊到相关话题自动调出</span>
+              </div>
+              <div id="event-mem-list" class="stack"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtab B: WeChat & Douyin Import -->
+        <div id="subtab-import" class="scroll-area hidden">
+          <div class="stack">
+            <div class="privacy-banner">
+              导入只在当前设备本地解析和存储，不上传任何网页服务器。建议先去右侧「本地脱敏」把真名、地名配好替换规则。
+            </div>
+
+            <div class="card">
+              <div class="card-title">合并导入微信 / 抖音聊天片段</div>
+              <div class="row">
+                <div class="field" style="flex:1;">
+                  <label>来源平台</label>
+                  <select id="import-source" class="select">
+                    <option value="wechat">微信聊天</option>
+                    <option value="douyin">抖音私信</option>
+                    <option value="mixed">微信 + 抖音合并</option>
+                  </select>
+                </div>
+                <div class="field" style="flex:1;">
+                  <label>片段备注（选填）</label>
+                  <input id="import-note" type="text" class="input" placeholder="如：平时斗嘴 / 哄我" />
+                </div>
+              </div>
+              <div class="row">
+                <div class="field" style="flex:1;">
+                  <label>他在记录里的昵称（选填）</label>
+                  <input id="import-ai-alias" type="text" class="input" placeholder="多个用逗号隔开" />
+                </div>
+                <div class="field" style="flex:1;">
+                  <label>你在记录里的昵称（选填）</label>
+                  <input id="import-user-alias" type="text" class="input" placeholder="多个用逗号隔开" />
+                </div>
+              </div>
+              <div class="field">
+                <label>粘贴聊天文字，或选择本地 txt / json 文件</label>
+                <textarea id="import-raw-text" class="textarea" style="min-height: 110px;" placeholder="支持直接粘微信/抖音复制的对话，例如：&#10;他：刚下班？&#10;我：嗯，累死了&#10;他：先去吃点热的，别饿着"></textarea>
+              </div>
+              <div class="row-wrap">
+                <label class="btn" style="cursor:pointer;">
+                  选择本地文件
+                  <input id="import-file-input" type="file" accept=".txt,.json,.md,.csv" class="hidden" />
+                </label>
+                <button id="btn-import-offline" type="button" class="btn btn-primary">纯离线解析入库</button>
+                <button id="btn-import-ai" type="button" class="btn">脱敏后 AI 深度提炼</button>
+              </div>
+              <p class="muted">
+                「纯离线解析入库」100% 不联网，自动保存语感范例并统计句长、标点和口头禅；「脱敏后 AI 深度提炼」会先执行本地脱敏，再调用你配置的模型总结语感规则并自动拆分历史记忆。
+              </p>
+            </div>
+
+            <div class="card">
+              <div class="card-title">
+                <span>当前语感规则（可随时手动改）</span>
+                <button id="btn-save-style-guide" type="button" class="btn btn-xs btn-primary">保存</button>
+              </div>
+              <textarea id="style-guide-input" class="textarea" placeholder="导入聊天后会自动生成统计或提炼规则，你也可以直接补充他的口头禅、句尾习惯…"></textarea>
+              <div id="offline-style-stats" class="muted"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">
+                <span>已合并的语感范例</span>
+                <span id="snippet-count-label" class="muted">0 段</span>
+              </div>
+              <div id="snippet-list" class="stack"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtab C: Local Anonymizer -->
+        <div id="subtab-anonymizer" class="scroll-area hidden">
+          <div class="stack">
+            <div class="privacy-banner">
+              在任何文字发往大模型接口之前，先在本地把真名、手机号、证件号和指定敏感词替换成代称，不向外暴露真实身份。
+            </div>
+
+            <div class="card">
+              <div class="card-title">脱敏开关</div>
+              <label class="toggle-row">
+                <span>发往模型前自动执行本地脱敏</span>
+                <input id="anon-enabled" type="checkbox" />
+              </label>
+              <label class="toggle-row">
+                <span>自动遮蔽 11 位手机号、证件号和邮箱</span>
+                <input id="anon-phones" type="checkbox" />
+              </label>
+              <label class="toggle-row">
+                <span>模型回复后在本地还原自定义代称</span>
+                <input id="anon-restore" type="checkbox" />
+              </label>
+            </div>
+
+            <div class="card">
+              <div class="card-title">敏感词替换规则</div>
+              <div class="row">
+                <input id="anon-raw" type="text" class="input" placeholder="真实词（如真名）" />
+                <input id="anon-alias" type="text" class="input" placeholder="替换为（如[他]）" />
+                <button id="btn-add-anon" type="button" class="btn btn-primary">添加</button>
+              </div>
+              <div id="anon-rule-list" class="stack"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">本地脱敏效果预览（不联网）</div>
+              <textarea id="anon-test-in" class="textarea" style="min-height: 60px;" placeholder="随便输一句含敏感词或手机号的话，立刻看发出去的样子…"></textarea>
+              <div id="anon-test-out" class="mem-hit-box">脱敏预览会显示在这里</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS -->
+      <section id="tab-settings" class="tab-view hidden">
+        <header class="top-header">
+          <div class="header-title-wrap">
+            <div class="header-title">设定与隐私备份</div>
+            <div id="storage-usage-sub" class="header-sub">纯本地 IndexedDB 存储</div>
+          </div>
+        </header>
+
+        <div class="scroll-area">
+          <div class="stack">
+            <!-- Character settings -->
+            <div class="card">
+              <div class="card-title">角色与聊天手感</div>
+              <div class="row">
+                <div class="field" style="flex:1;">
+                  <label>他的名字</label>
+                  <input id="set-ai-name" type="text" class="input" placeholder="如：林屿" />
+                </div>
+                <div class="field" style="width: 78px;">
+                  <label>头像字</label>
+                  <input id="set-ai-char" type="text" maxlength="2" class="input" placeholder="屿" />
+                </div>
+                <div class="field" style="width: 64px;">
+                  <label>头像色</label>
+                  <input id="set-ai-color" type="color" class="input" style="height: 35px; padding: 3px;" />
+                </div>
+              </div>
+              <div class="field">
+                <label>他平时怎么叫你（选填）</label>
+                <input id="set-user-call" type="text" class="input" placeholder="留空则自然称呼" />
+              </div>
+              <div class="field">
+                <label>基础性格与相处方式</label>
+                <textarea id="set-persona-base" class="textarea"></textarea>
+              </div>
+              <label class="toggle-row">
+                <span>模拟真人分段发短消息</span>
+                <input id="set-split-bubbles" type="checkbox" />
+              </label>
+              <div class="row-between">
+                <span style="font-size: 13px;">回复节奏（活人感）</span>
+                <select id="set-reply-pace" class="select" style="width: 158px;">
+                  <option value="natural">自然活人感（推荐）</option>
+                  <option value="relaxed">慢热松弛（偏慢）</option>
+                  <option value="fast">快速回复</option>
+                </select>
+              </div>
+              <label class="toggle-row">
+                <span>聊天后自动提炼新记忆写入记忆本</span>
+                <input id="set-auto-memory" type="checkbox" />
+              </label>
+              <div class="row-between">
+                <span style="font-size: 13px;">界面深浅色</span>
+                <select id="set-theme" class="select" style="width: 120px;">
+                  <option value="auto">跟随系统</option>
+                  <option value="light">浅色</option>
+                  <option value="dark">深色</option>
+                </select>
+              </div>
+              <button id="btn-save-profile" type="button" class="btn btn-primary btn-full">保存角色设定</button>
+            </div>
+
+            <!-- Model API -->
+            <div class="card">
+              <div class="card-title">模型接口（填你自己的 Key）</div>
+              <p class="muted">Key 只存在你当前设备的浏览器本地，不会发往任何第三方中转。不填 Key 也能用离线演示模式先试界面和导入。</p>
+              <div class="field">
+                <label>接口预设</label>
+                <select id="set-api-provider" class="select"></select>
+              </div>
+              <div class="field">
+                <label>Base URL</label>
+                <input id="set-api-url" type="url" class="input" placeholder="https://api.deepseek.com/v1" />
+              </div>
+              <div class="field">
+                <label>模型名称</label>
+                <input id="set-api-model" type="text" class="input" placeholder="deepseek-chat" />
+              </div>
+              <div class="field">
+                <label>API Key</label>
+                <input id="set-api-key" type="password" class="input" placeholder="sk-..." autocomplete="off" />
+              </div>
+              <div class="row">
+                <button id="btn-save-api" type="button" class="btn btn-primary" style="flex:1;">保存接口</button>
+                <button id="btn-test-api" type="button" class="btn" style="flex:1;">测试连接</button>
+              </div>
+            </div>
+
+            <!-- Local Lock -->
+            <div class="card">
+              <div class="card-title">
+                <span>本地打开密码锁</span>
+                <span id="lock-status-tag" class="tag">未开启</span>
+              </div>
+              <p class="muted">开启后每次重新打开网页都需要输入密码；别人借你手机点开也看不到任何记录。</p>
+              <div class="row">
+                <input id="set-lock-pass" type="password" class="input" placeholder="设置 4 位以上解锁密码" />
+                <button id="btn-set-lock" type="button" class="btn btn-primary">开启/修改</button>
+              </div>
+              <button id="btn-disable-lock" type="button" class="btn btn-danger hidden">关闭密码锁</button>
+            </div>
+
+            <!-- AES-256 Encrypted Backup -->
+            <div class="card">
+              <div class="card-title">AES-256 密码加密备份 / 跨设备同步</div>
+              <p class="muted">
+                导出前会在本机用你的密码把全部聊天、语感和记忆锁成密文文件（.enc.json）。可放心存进你自己的私有 GitHub 仓库或云盘；在手机上导入同一个文件并输入密码即可恢复。
+              </p>
+              <div class="field">
+                <label>加密 / 解密密码（务必记牢，丢失无法找回）</label>
+                <input id="backup-password" type="password" class="input" placeholder="输入 4 位以上备份密码" />
+              </div>
+              <label class="toggle-row">
+                <span>备份时排除 API Key（更安全）</span>
+                <input id="backup-exclude-key" type="checkbox" checked />
+              </label>
+              <div class="row">
+                <button id="btn-export-enc" type="button" class="btn btn-primary" style="flex:1;">加密导出备份</button>
+                <label class="btn" style="flex:1; cursor:pointer;">
+                  导入密文恢复
+                  <input id="import-enc-file" type="file" accept=".json,.enc.json" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Danger Zone -->
+            <div class="card">
+              <div class="card-title">本地数据管理</div>
+              <div class="row">
+                <button id="btn-clear-chat" type="button" class="btn btn-danger" style="flex:1;">仅清空聊天记录</button>
+                <button id="btn-clear-all" type="button" class="btn btn-danger" style="flex:1;">清空全部本地数据</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Navigation -->
+      <nav class="bottom-nav">
+        <button type="button" class="nav-item active" data-tab="chat">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+          <span>聊天</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="moments">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 003 7m6 2a9 9 0 00-7 3m-2 6a9 9 0 00-3-7m-6-2a9 9 0 007-3"/></svg>
+          <span>朋友圈</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="memory">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          <span>记忆</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="settings">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          <span>设定</span>
+        </button>
+      </nav>
+    </main>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
